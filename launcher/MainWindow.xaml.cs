@@ -25,6 +25,8 @@ public class LauncherSettings
     public string Language { get; set; } = "english";
     public bool Vibration { get; set; } = true;
     public bool Mute { get; set; } = false;
+    public Dictionary<string, string> Keys { get; set; } = new();   // keyboard bindings changed in the launcher (cvar suffix -> key)
+    public bool Keyboard { get; set; } = false;   // --mnk_mode: play with keyboard and mouse
     public string Extra { get; set; } = "";
     // Graphics engine: native = re:Blue renderer on Vulkan, d3d12 / d3d11 = native on Direct3D, xenos = GPU emulation.
     public string Engine { get; set; } = "native";
@@ -255,13 +257,14 @@ public partial class MainWindow : Window
     }
 
     // Where Échap / RETOUR goes from each screen.
-    static string ParentOf(string s) => s is "display" or "graphics" or "gameopts" ? "settings" : "main";
+    static string ParentOf(string s) => s is "display" or "graphics" or "gameopts" ? "settings" : s == "keys" ? "gameopts" : "main";
 
     void Back() => Add("RETOUR", "Revenir à l'écran précédent.", () => ShowScreen(ParentOf(screen)));
 
     void ShowScreen(string name)
     {
         selByScreen[screen] = sel;
+        capturingKey = null;
         screen = name;
         items.Clear();
         ItemsPanel.Children.Clear();
@@ -273,6 +276,7 @@ public partial class MainWindow : Window
             case "display": BuildDisplay(); ScreenTitle.Text = Tr("AFFICHAGE"); break;
             case "graphics": BuildGraphics(); ScreenTitle.Text = Tr("GRAPHISMES"); break;
             case "gameopts": BuildGameOptions(); ScreenTitle.Text = Tr("JEU"); break;
+            case "keys": BuildKeys(); ScreenTitle.Text = Tr("TOUCHES DU CLAVIER"); break;
             case "files": BuildFiles(); ScreenTitle.Text = Tr("FICHIERS DU JEU"); break;
             case "dlc": BuildDlc(); ScreenTitle.Text = Tr("CONTENU TÉLÉCHARGEABLE"); break;
             case "diag": BuildDiag(); ScreenTitle.Text = Tr("DIAGNOSTIC"); break;
@@ -381,6 +385,9 @@ public partial class MainWindow : Window
         Add("60 IMAGES/S", "Entrées, victoires, rediffusions et cinématiques à 60 images/s au lieu de 30 comme sur Xbox 360.", () => { },
             () => OnOff(cfg.Fps60), _ => cfg.Fps60 = !cfg.Fps60);
         Add("VIBRATION", "Vibration de la manette.", () => { }, () => OnOff(cfg.Vibration), _ => cfg.Vibration = !cfg.Vibration);
+        Add("CLAVIER", "Joue au clavier et à la souris (WASD, flèches, Entrée). Les touches se changent dans le jeu avec F4 (Fn+F4).", () => { },
+            () => OnOff(cfg.Keyboard), _ => cfg.Keyboard = !cfg.Keyboard);
+        Add("TOUCHES DU CLAVIER", "Choisis la touche de chaque action (déplacement, coups, prises…). Utile avec le réglage CLAVIER.", () => ShowScreen("keys"));
         Add("COUPER LE SON", "Lance le jeu sans son.", () => { }, () => OnOff(cfg.Mute), _ => cfg.Mute = !cfg.Mute);
         Add("VÉRIFIER AU DÉMARRAGE", "Au lancement du launcher, cherche une nouvelle version sur GitHub (rien d'autre n'est envoyé).", () => { },
             () => OnOff(cfg.CheckUpdates), _ => cfg.CheckUpdates = !cfg.CheckUpdates);
@@ -487,6 +494,7 @@ public partial class MainWindow : Window
 
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (HandleKeyCapture(e)) return;
         if (extraBox != null && extraBox.IsKeyboardFocused)
         {
             if (e.Key is Key.Escape or Key.Enter or Key.Up or Key.Down) { Keyboard.ClearFocus(); Focus(); e.Handled = true; }
@@ -541,8 +549,10 @@ public partial class MainWindow : Window
             GameSetup.UpdateState.Wrong => "MAUVAISE VERSION",
             _ => "ABSENT",
         }), updateState == GameSetup.UpdateState.Ok, Tr("Le moteur est compilé pour la version 1.04 du Title Update."));
-        int dlcCount; try { dlcCount = dlc.List().Count; } catch { dlcCount = 0; }
-        yield return (Tr("DLC INSTALLÉS"), dlcCount + " / 6", true, Tr("Les contenus téléchargeables installés dans userdata."));
+        List<DlcStore.InstalledDlc> dlcList; try { dlcList = dlc.List(); } catch { dlcList = new(); }
+        string dlcNames = string.Join(", ", dlcList.Select(d => d.DisplayName.Length > 0 ? d.DisplayName : d.Name));
+        yield return (Tr("DLC INSTALLÉS"), dlcList.Count.ToString(), true,
+            dlcList.Count == 0 ? Tr("Aucun DLC installé pour l'instant.") : Tr("Installés : {0}.", dlcNames));
         long freeGb = 0;
         try { freeGb = new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace >> 30; } catch { }
         double ramGb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0;
@@ -794,6 +804,7 @@ public partial class MainWindow : Window
         A("--wwe2k17_60fps=" + B(cfg.Fps60));
         A("--wwe2k17_shadows=" + B(cfg.Shadows));
         if (cfg.Mute) A("--audio_mute=true");
+        if (cfg.Keyboard) { A("--mnk_mode=true"); AddKeyArgs(A); }
         if (engine.Native)
         {
             // re:Blue renderer: its own options (the Xenos ones don't exist there)

@@ -11,7 +11,7 @@
 //
 // The engine animates on these time steps, not on wall-clock time: skipping its switch to 30 keeps both the display
 // rate and the simulation step at 60, so scenes play at normal speed and twice as smoothly. If a scene kept at 60
-// cannot hold it on this PC (average frame over 26 ms for two windows of 90 frames: it would run in slow motion), the
+// cannot hold it on this PC (average frame over 19 ms for two windows of 90 frames: it would run in slow motion), the
 // game's own switch to 30 is run after all and used for the rest of the session (WWE 2K15 PC's wwe2k15_60fps_auto).
 
 #include <rex/cvar.h>
@@ -28,7 +28,7 @@ REXCVAR_DEFINE_BOOL(wwe2k17_60fps, true, "WWE2K17",
 REXCVAR_DEFINE_BOOL(wwe2k17_60fps_auto, true, "WWE2K17",
                     "If a scene kept at 60 FPS cannot hold it (it would play in slow motion), go back to the game's "
                     "30 FPS for scenes for the rest of the session");
-REXCVAR_DEFINE_INT32(wwe2k17_60fps_auto_ms, 26, "WWE2K17",
+REXCVAR_DEFINE_INT32(wwe2k17_60fps_auto_ms, 19, "WWE2K17",
                      "Average frame time (ms) above which a scene at 60 FPS is given up (wwe2k17_60fps_auto)")
     .range(10, 60);
 
