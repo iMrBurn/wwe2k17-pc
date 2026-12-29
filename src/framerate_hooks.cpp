@@ -17,6 +17,7 @@
 #include <rex/cvar.h>
 #include <rex/logging/macros.h>
 #include <rex/ppc.h>
+#include <rex/runtime.h>
 
 #include <atomic>
 #include <cstdint>
@@ -28,6 +29,9 @@ REXCVAR_DEFINE_BOOL(wwe2k17_60fps, true, "WWE2K17",
 REXCVAR_DEFINE_BOOL(wwe2k17_60fps_auto, true, "WWE2K17",
                     "If a scene kept at 60 FPS cannot hold it (it would play in slow motion), go back to the game's "
                     "30 FPS for scenes for the rest of the session");
+REXCVAR_DEFINE_BOOL(wwe2k17_30fps, false, "WWE2K17",
+                    "Whole game at 30 FPS, matches included (the console's scene timing, half the work for the CPU): "
+                    "for slow PCs. Overrides wwe2k17_60fps");
 REXCVAR_DEFINE_INT32(wwe2k17_60fps_auto_ms, 19, "WWE2K17",
                      "Average frame time (ms) above which a scene at 60 FPS is given up (wwe2k17_60fps_auto)")
     .range(10, 60);
@@ -60,7 +64,7 @@ uint64_t Wwe2k17NowUs();  // render_hooks.cpp
 extern "C" REX_FUNC(sub_82A94AA8) {
   const uint32_t rate = LoadGuestU32(base, kFrameRate);
   g_scene_start_us.store(Wwe2k17NowUs(), std::memory_order_relaxed);
-  if (REXCVAR_GET(wwe2k17_60fps) && !g_auto_off.load(std::memory_order_relaxed)) {
+  if (REXCVAR_GET(wwe2k17_60fps) && !REXCVAR_GET(wwe2k17_30fps) && !g_auto_off.load(std::memory_order_relaxed)) {
     g_drop_ctx = ctx;
     g_drop_base = base;
     g_scene_at60.store(true, std::memory_order_relaxed);
@@ -73,6 +77,18 @@ extern "C" REX_FUNC(sub_82A94AA8) {
 
 // The engine's switch back to 60.
 extern "C" REX_FUNC(sub_82A94B48) {
+  if (REXCVAR_GET(wwe2k17_30fps)) {
+    // 30 FPS mode: the game's own 30 FPS timing everywhere (matches, menus), not only in scenes. The engine asks for 60
+    // here at the start of a match and after every scene; 30 is loaded instead (but not while its hold flag is set).
+    if (LoadGuestU32(base, kTimingBlock + 12) == 0) {
+      static bool logged = false;
+      if (!logged) { logged = true; REXLOG_INFO("[fps] 30 fps mode: the engine's switch to 60 loads the 30 fps timing"); }
+      g_scene_start_us.store(0, std::memory_order_relaxed);
+      g_scene_at60.store(false, std::memory_order_relaxed);
+      __imp__sub_82A94AA8(ctx, base);
+      return;
+    }
+  }
   const uint64_t start = g_scene_start_us.exchange(0, std::memory_order_relaxed);
   if (start) REXLOG_INFO("[fps] back to 60 after {:.2f} s", (Wwe2k17NowUs() - start) / 1e6);
   g_scene_at60.store(false, std::memory_order_relaxed);
@@ -82,6 +98,19 @@ extern "C" REX_FUNC(sub_82A94B48) {
 // Once per guest present (render_hooks.cpp): while a scene runs at 60 instead of the game's 30, give it up if this PC
 // cannot hold 60 in it.
 void Wwe2k17FramerateOnPresent(uint64_t now_us) {
+  // 30 FPS mode: the engine only calls its two switches around scenes (a match that starts without one stays at 60), so
+  // the 30 FPS timing is also loaded here whenever the block says 60. sub_82A94AA8 is a leaf that sets every register it
+  // reads, so a blank context is enough.
+  if (REXCVAR_GET(wwe2k17_30fps)) {
+    auto* runtime = rex::Runtime::instance();
+    uint8_t* base = runtime ? runtime->virtual_membase() : nullptr;
+    if (base && LoadGuestU32(base, kFrameRate) == 60 && LoadGuestU32(base, kTimingBlock + 12) == 0) {
+      static bool logged = false;
+      if (!logged) { logged = true; REXLOG_INFO("[fps] 30 fps mode: 30 fps timing loaded"); }
+      PPCContext c{};
+      __imp__sub_82A94AA8(c, base);
+    }
+  }
   static uint64_t last = 0, sum = 0;
   static uint32_t frames = 0, slow = 0;
   if (!g_scene_at60.load(std::memory_order_relaxed)) {

@@ -27,4 +27,6 @@ Projects this port takes code from (all by iMrBurn unless noted, GPL-3.0):
 - WWE '12 PC: the Direct3D 12 and Direct3D 11 builds of the native renderer (its commits replayed on `src/reblue`,
   `src/prelink/wwe12_prelink.cpp`, `tools/convert_shaders_d3d11.py`, `tools/host_shader_d3d11.py`, `src/native/wwe2k17_dxc.cpp`).
 - WWE '12 PC and nefariousjosiah's SvR 2008/2009/2010 ports (GPL-3.0): where the native renderer comes from.
-- KaikoClanworth1's SvR 2011 PC port: the Direct3D 11 backend of plume, through WWE '12 PC.
+- KaikoClanworth1's SvR 2011 PC port: the Direct3D 11 backend of plume, and the texture dumps and packs
+  (`src/native/wwe12_texture_packs.cpp`, used with their permission), both through WWE '12 PC.
+- [stb_image](https://github.com/nothings/stb) (`third_party/stb`): PNG reading for texture packs, public domain / MIT.

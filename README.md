@@ -6,7 +6,7 @@ Unofficial native Windows x64 port of **WWE 2K17 (Xbox 360)**, made by staticall
 
 > **Status: 0.1 beta, and the only release planned for 2026.** It is a beta: expect bugs, and please report what you find in the issues (without game files). Known problems are listed below.
 >
-> **0.1.4 beta.** The game boots to its menus and plays full matches at 60 fps with the native renderer in Vulkan (`wwe2k17_native.exe`), Direct3D 12 (`wwe2k17_d3d12.exe`) and Direct3D 11 (`wwe2k17_d3d11.exe`), and with the Xbox GPU emulation in Vulkan (`wwe2k17.exe`). `WWE2K17 Launcher.exe` installs the game from your disc image and picks the renderer (in English, French, German, Spanish or Italian, following the game language), and proposes lower settings on a Steam Deck or a small PC (untested on a real Deck), and updates itself from the GitHub releases.
+> **0.2.0 beta.** The game boots to its menus and plays full matches at 60 fps with the native renderer in Vulkan (`wwe2k17_native.exe`), Direct3D 12 (`wwe2k17_d3d12.exe`) and Direct3D 11 (`wwe2k17_d3d11.exe`), and with the Xbox GPU emulation in Vulkan (`wwe2k17.exe`). `WWE2K17 Launcher.exe` installs the game from your disc image and picks the renderer (in English, French, German, Spanish or Italian, following the game language), and proposes lower settings on a Steam Deck or a small PC (untested on a real Deck), and updates itself from the GitHub releases.
 
 ## What works
 
@@ -18,6 +18,9 @@ Unofficial native Windows x64 port of **WWE 2K17 (Xbox 360)**, made by staticall
 - DLC packages install from `userdata\dlc_inbox\`.
 - Saves are written and read back; the creation suite (created attires and superstars) and Universe start and play. (MyCAREER does not exist in the Xbox 360 version of the game.)
 - Titantrons and the arena's stage movies show their own pictures during entrances.
+- A 30 fps mode for the whole game, matches included, and a LOW-END PC switch in the launcher, for slow processors.
+- Keyboard play, with a key binding screen in the launcher.
+- Custom textures and logos (see below).
 
 ## What it needs
 
@@ -56,12 +59,25 @@ Pass them on the command line, for example `tools\run.ps1 --wwe2k17_60fps=false`
 
 | Option | Default | What it does |
 |---|---|---|
+| `wwe2k17_30fps` | `false` | the whole game at 30 fps, matches included (launcher: 30 FRAMES/S or LOW-END PC) |
+| `wwe2k17_texture_dump` | `false` | writes every texture shown to `texture_dumps\` as PNG |
+| `wwe2k17_texture_packs` | `true` | replaces textures with the files in `textures\` |
 | `wwe2k17_60fps` | `true` | 60 fps in the scenes the Xbox 360 locked to 30 |
 | `wwe2k17_60fps_auto` | `true` | falls back to 30 in those scenes when the machine cannot hold 60 |
 | `wwe2k17_pc_texts` | `true` | PC button prompts instead of the Xbox 360 ones |
 | `wwe2k17_exit_menu` | `true` | adds a quit entry to the in-game menu |
 | `wwe2k17_shadows` | `true` | character shadows |
 | `wwe2k17_universe_stories_unlocked` | `true` | Universe: the Story Collection reads as fully played, clues revealed (nothing is written to your save) |
+
+## Custom textures and logos
+
+This replaces textures the game already has (logos, shirts, arenas, belts). It is not an importer for the game's own logo editor.
+
+1. In the launcher, Settings > Game > ADVANCED OPTIONS, type `--wwe2k17_texture_dump=true`, play, and look in `texture_dumps\` (beside the exe).
+2. Edit the PNG you want and save it, **under the same name**, in a `textures\` folder beside the exe. A `.png` or `.dds` of any size works.
+3. Remove the dump option and play.
+
+The texture pack code comes from KaikoClanworth1's SvR 2011 PC port, through WWE '12 PC.
 
 ## Building
 

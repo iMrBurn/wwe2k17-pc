@@ -884,3 +884,12 @@ frame the portrait is drawn, with every float constant of the skin shaders (`60C
 2-minute session, nothing saved; the log shows the attire composites written back and 60 fps); a match on the
 RTX 5070 (`wwe2k17_native.exe`, default settings), "nickel" (60 fps, no device error). Not checked: AMD GPUs, the
 D3D12 / D3D11 exes (same change, shared code), and a full match on the Intel iGPU.
+
+## 0.2.0: 30 fps mode, low-end preset, texture packs (2026-12-29)
+
+- `wwe2k17_30fps`: the engine only calls its 60/30 switches around scenes, so a match started without one stays at
+  60; the 30 fps timing is loaded from the present tick as well (`src/framerate_hooks.cpp`). Attract demo match:
+  a steady 30.0 fps, normal speed to the user's eye, about 35 % less CPU per second. Not tested: a played match.
+- Texture dumps and packs ported from WWE '12 PC. Dump: 340 files. Replacement: the log shows the test file used;
+  not seen in a capture.
+- Roadmap (user, 2026-12-29): a Mod Maker later.

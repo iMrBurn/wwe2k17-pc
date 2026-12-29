@@ -240,6 +240,7 @@ function(wwe2k17_add_native_renderer target)
             VERBATIM)
     endif()
     target_sources(${target} PRIVATE ${sources} ${host_shaders})
+    target_include_directories(${target} PRIVATE "${WWE2K17_NATIVE_ROOT}/third_party/stb")
     target_include_directories(${target} PRIVATE
         "${WWE2K17_NATIVE_ROOT}/src/reblue"
         "${WWE2K17_NATIVE_ROOT}/src/native"

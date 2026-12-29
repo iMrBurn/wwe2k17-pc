@@ -34,6 +34,8 @@ public class LauncherSettings
     public int Aa { get; set; } = 0;           // native renderer: edge smoothing 0 off, 1 on, 2 strong (svr_fxaa)
     public bool Upscaler { get; set; } = false;
     public bool Fps60 { get; set; } = true;    // wwe2k17_60fps
+    public bool Fps30 { get; set; } = false;   // wwe2k17_30fps: the whole game at 30, matches included
+    public bool LowEnd { get; set; } = false;  // weak PC preset: 30 fps, small rendering, no shadows / smoothing
     public bool Shadows { get; set; } = true;  // wwe2k17_shadows
     public string Gpu { get; set; } = "";      // native renderer: Vulkan name of the GPU, "" = automatic
     public bool CheckUpdates { get; set; } = true;   // ask GitHub for a newer release at startup
@@ -59,7 +61,7 @@ public partial class MainWindow : Window
         new("xenos", "ÉMULATION XENOS", "wwe2k17.exe", false, "Émulation de la puce de la Xbox 360 : le plus fidèle, joue les vidéos correctement, mais plus lent."),
     };
     // Internal heights of the native renderer (svr_render_scale); 0 = automatic from the screen and the GPU.
-    static readonly int[] InternalHeights = { 0, 480, 540, 720, 1080, 1440, 2160 };
+    static readonly int[] InternalHeights = { 0, 360, 480, 540, 720, 1080, 1440, 2160 };
     static readonly string[] AaNames = { "NON", "OUI", "FORT" };
     static string OnOff(bool b) => b ? "OUI" : "NON";
     List<string> gpuNames = new();
@@ -382,6 +384,10 @@ public partial class MainWindow : Window
                 ApplyLanguage();
                 Rebuild();           // every label is redrawn in the new language
             });
+        Add("PC FAIBLE", "Pour les petits PC : tout le jeu à 30 images/s (matchs compris), rendu 480p, sans ombres ni lissage. Le plus léger possible pour le processeur.", () => { },
+            () => OnOff(cfg.LowEnd), _ => cfg.LowEnd = !cfg.LowEnd);
+        Add("30 IMAGES/S", "Tout le jeu à 30 images/s, matchs compris : moitié moins de travail pour le processeur. Contre le ralenti sur PC lents.", () => { },
+            () => OnOff(cfg.Fps30 || cfg.LowEnd), _ => { if (!cfg.LowEnd) cfg.Fps30 = !cfg.Fps30; });
         Add("60 IMAGES/S", "Entrées, victoires, rediffusions et cinématiques à 60 images/s au lieu de 30 comme sur Xbox 360.", () => { },
             () => OnOff(cfg.Fps60), _ => cfg.Fps60 = !cfg.Fps60);
         Add("VIBRATION", "Vibration de la manette.", () => { }, () => OnOff(cfg.Vibration), _ => cfg.Vibration = !cfg.Vibration);
@@ -801,16 +807,18 @@ public partial class MainWindow : Window
         A("--log_file=" + currentLog);
         A("--user_language=" + Languages.First(l => l.Key == cfg.Language).Id);
         A("--vibration=" + B(cfg.Vibration));
-        A("--wwe2k17_60fps=" + B(cfg.Fps60));
-        A("--wwe2k17_shadows=" + B(cfg.Shadows));
+        A("--wwe2k17_60fps=" + B(cfg.Fps60 && !cfg.Fps30 && !cfg.LowEnd));
+        A("--wwe2k17_30fps=" + B(cfg.Fps30 || cfg.LowEnd));
+        A("--wwe2k17_shadows=" + B(cfg.Shadows && !cfg.LowEnd));
         if (cfg.Mute) A("--audio_mute=true");
         if (cfg.Keyboard) { A("--mnk_mode=true"); AddKeyArgs(A); }
         if (engine.Native)
         {
             // re:Blue renderer: its own options (the Xenos ones don't exist there)
             A("--bd_vsync=" + B(cfg.VSync));
-            if (cfg.Internal > 0) A("--svr_render_scale=" + cfg.Internal);
-            A("--svr_fxaa=" + cfg.Aa);
+            int internalH = cfg.LowEnd ? (cfg.Internal > 0 && cfg.Internal < 480 ? cfg.Internal : 480) : cfg.Internal;
+            if (internalH > 0) A("--svr_render_scale=" + internalH);
+            A("--svr_fxaa=" + (cfg.LowEnd ? 0 : cfg.Aa));
             A("--svr_upscaler=" + (cfg.Upscaler ? 1 : 0));
             if (cfg.Aniso >= 0) A("--bd_anisotropy=" + (cfg.Aniso == 0 ? 0 : 1 << (cfg.Aniso - 1)));
             if (cfg.Gpu.Length > 0) A("--svr_gpu_device=" + cfg.Gpu);

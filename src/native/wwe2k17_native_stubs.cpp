@@ -12,17 +12,6 @@
 #include "wwe12_display.h"
 #include "wwe12_texture_packs.h"
 
-namespace wwe12::texture_packs {
-
-bool Active() { return false; }
-
-uint64_t HashBlocks(const uint8_t*, uint32_t, uint32_t, uint32_t, uint32_t) { return 0; }
-
-void Dump(uint64_t, uint32_t, uint32_t, Format, const uint8_t*, uint32_t, uint32_t) {}
-
-std::shared_ptr<const Replacement> Find(uint64_t) { return nullptr; }
-
-}  // namespace wwe12::texture_packs
 
 void Wwe12DisplayInit(rex::ui::ImGuiDrawer*) {}
 
